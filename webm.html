@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>WebM Browser | VictorXLR</title>
+<title>Data Browser | VictorXLR</title>
 <meta name="robots" content="noindex" />
 <meta name="referrer" content="no-referrer" />
 <link rel="icon" href="/favicon.ico" />
@@ -11,146 +11,315 @@
 * { margin: 0; box-sizing: border-box; }
 body { background: #ff00ff; color: #000; font: 16px/1.4 Inter, system-ui, sans-serif; }
 [hidden] { display: none !important; }
-header { background: #ffff00; border-bottom: 4px solid #000; padding: 1rem 4vw; position: sticky; top: 0; z-index: 1; }
-h1 { font-size: 1.25rem; margin-bottom: .6rem; }
-form { display: flex; gap: .6rem; }
-input, textarea, button { font: inherit; border: 3px solid #000; border-radius: 0; padding: .5rem .8rem; background: #fff; color: #000; }
-input { flex: 1; min-width: 0; }
-button { background: #000; color: #fff; font-weight: 800; cursor: pointer; }
-button:hover { background: #333; }
+header { background: #ffff00; border-bottom: 4px solid #000; padding: .9rem 4vw; }
+h1 { font-size: 1.2rem; margin-bottom: .5rem; }
+.row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+#form { flex-wrap: nowrap; }
+input:not([type=checkbox]), textarea, button, select { font: inherit; border: 3px solid #000; border-radius: 0; padding: .5rem .7rem; background: #fff; color: #000; min-width: 0; min-height: 44px; max-width: 100%; }
+input:not([type=checkbox]) { flex: 1 1 150px; width: 100%; }
+input[type=checkbox] { width: 22px; height: 22px; accent-color: #000; flex: none; }
+button { font-weight: 800; cursor: pointer; }
+button:hover { background: #00ffff; }
+.go { background: #000; color: #fff; }
+.go:hover { background: #333; }
+label { display: inline-flex; gap: .5rem; align-items: center; font-weight: 700; min-height: 44px; }
 :focus-visible { outline: 4px solid #0000ff; outline-offset: 2px; }
-main { padding: 1.25rem 4vw 4rem; }
-#status { font-weight: 800; margin-bottom: 1rem; overflow-wrap: anywhere; }
+summary { cursor: pointer; font-weight: 800; padding: .5rem 0; }
+small { font-size: .85rem; display: block; }
+main { padding: 1rem 4vw 4rem; }
+.box { background: #fff; border: 4px solid #000; padding: .8rem; margin-bottom: 1rem; }
+#status { font-weight: 800; overflow-wrap: anywhere; margin-bottom: 1rem; }
 #status:empty { display: none; }
-#fallback { background: #fff; border: 4px solid #000; padding: 1rem; margin-bottom: 1.25rem; }
-#fallback a { color: #000; font-weight: 800; }
-textarea { display: block; width: 100%; height: 8rem; margin: .7rem 0; font-family: ui-monospace, monospace; font-size: .85rem; }
-#videos { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); align-items: start; }
-figure { background: #fff; border: 4px solid #000; box-shadow: 6px 6px 0 #000; min-width: 0; }
-video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; }
-figcaption { padding: .6rem .8rem; overflow-wrap: anywhere; }
-figcaption a { color: #000; font-weight: 800; }
-figcaption p { font-size: .9rem; white-space: pre-line; max-height: 7em; overflow: auto; }
+textarea { display: block; width: 100%; height: 8rem; margin: .6rem 0; font-family: ui-monospace, monospace; font-size: .85rem; }
+#items { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); align-items: start; }
+article { background: #fff; border: 4px solid #000; box-shadow: 5px 5px 0 #000; min-width: 0; }
+article > .body { padding: .3rem .8rem .5rem; }
+video, .pic { display: block; width: 100%; max-height: 75vh; object-fit: contain; background: #000; border-bottom: 4px solid #000; }
+video { aspect-ratio: 16 / 10; }
+audio { display: block; width: 100%; }
+.bad { background: #ffff00; padding: .6rem .8rem; border-bottom: 4px solid #000; font-size: .9rem; overflow-wrap: anywhere; }
+dl > div { display: grid; grid-template-columns: minmax(70px, 28%) 1fr; gap: .6rem; padding: .35rem 0; border-bottom: 1px solid #ccc; }
+dt { font-size: .85rem; font-weight: 700; color: #444; overflow-wrap: anywhere; }
+dd { min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+dd details, dd dl { white-space: normal; }
+dd summary { padding: 0; }
+a { color: #0000c0; }
+pre { overflow: auto; max-height: 50vh; font-size: .8rem; background: #eee; padding: .6rem; }
+#more { width: 100%; margin-top: 1rem; }
 </style>
 </head>
 <body>
 <header>
-    <h1>WebM Browser</h1>
-    <form id="form">
-        <input id="url" type="url" required aria-label="JSON URL" placeholder="https://example.com/board/thread/123.json" />
-        <button>Load</button>
+    <h1>Data Browser</h1>
+    <form id="form" class="row">
+        <input id="url" type="text" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" required aria-label="JSON URL" placeholder="JSON URL" />
+        <button class="go">Load</button>
     </form>
+    <label><input id="useProxy" type="checkbox" checked /> Use a public proxy if a site blocks this page</label>
 </header>
 <main>
     <p id="status" role="status"></p>
-    <section id="fallback" hidden>
-        <p>That site doesn’t let other pages read its JSON. <a id="raw" target="_blank" rel="noopener noreferrer">Open the JSON</a>, copy all of it, and paste it here.</p>
+    <section id="fallback" class="box" hidden>
+        <p><a id="raw" target="_blank" rel="noopener noreferrer">Open the JSON</a>, copy all of it, and paste it here.</p>
         <textarea id="paste" aria-label="JSON"></textarea>
-        <button id="show" type="button">Show videos</button>
+        <button id="show" type="button" class="go">Show data</button>
     </section>
-    <section id="videos" aria-label="Videos"></section>
+    <div id="view" hidden>
+        <section class="box">
+            <div class="row">
+                <select id="list" aria-label="List to show"></select>
+                <input id="q" type="search" aria-label="Filter" placeholder="Filter" />
+                <label><input id="only" type="checkbox" /> Media only</label>
+            </div>
+            <details id="where">
+                <summary>Media on another domain</summary>
+                <form id="mediaForm">
+                    <div class="row">
+                        <input id="media" type="text" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Media address" placeholder="https://media.example.com/{id}.webm" />
+                        <button class="go">Apply</button>
+                    </div>
+                    <small>Tap a field to add its value to the address. An address with no fields is put in front of file names found in the data.</small>
+                    <div id="fields" class="row" style="margin-top:.5rem"></div>
+                </form>
+            </details>
+            <details id="whole"><summary>Whole file</summary><div></div></details>
+        </section>
+        <div id="items"></div>
+        <button id="more" type="button">Show more</button>
+    </div>
 </main>
 <script>
-// Optional: your own CORS proxy, e.g. 'https://proxy.example.com/?url='
-const PROXY = '';
+// Tried in order when a site doesn't let this page read it directly.
+// To use your own proxy, put it first.
+const PROXIES = ['https://corsproxy.io/?url=', 'https://api.allorigins.win/raw?url=', 'https://api.codetabs.com/v1/proxy/?quest='];
+const PAGE = 24;
 
 const $ = (id) => document.getElementById(id);
-const VIDEO = /[^/]\.(webm|mp4|m4v|ogv)$/i;
-const isVideo = (s) => typeof s === 'string' && VIDEO.test(s.split(/[?#]/)[0]);
-
-// The JSON is untrusted: strip markup from text and allow only http(s) addresses.
-const text = (html) => new DOMParser().parseFromString(String(html ?? '').replace(/<br\s*\/?>/gi, '\n'), 'text/html').body.textContent.trim();
-const link = (ref, base) => {
-    try { const u = new URL(ref, base); return /^https?:$/.test(u.protocol) ? u.href : ''; } catch { return ''; }
+const el = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+const isObj = (x) => x !== null && typeof x === 'object';
+const store = {
+    get(k) { try { return localStorage.getItem('data.' + k); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem('data.' + k, v); } catch { /* storage off */ } },
 };
 
-// Thread JSON gives each file as "tim" + "ext"; where it lives depends on the site.
-function fileUrls(post, base) {
-    const u = new URL(base), file = post.tim + post.ext;
-    const [, root, board, kind] = u.pathname.match(/^(.*?)\/([^/]+)\/(thread|res)\/[^/]+$/) || [];
-    if (u.hostname === 'a.4cdn.org' && board) {
-        const dir = `https://i.4cdn.org/${board}/`;
-        return [link(file, dir), link(post.tim + 's.jpg', dir)];
-    }
-    if (kind === 'res') {
-        const dir = `${u.origin}${root}/${board}/`;
-        return [link('src/' + file, dir), link(`thumb/${post.tim}.jpg`, dir)];
-    }
-    return [link(file, base), ''];
-}
+// ---- Values. The data is untrusted: only http(s) addresses, never its HTML.
+const http = (ref, base) => { try { const u = new URL(ref, base); return /^https?:$/.test(u.protocol) ? u.href : ''; } catch { return ''; } };
+const URLS = /https?:\/\/[^\s"'<>]+/g;
+const KINDS = [['video', /[^/]\.(webm|mp4|m4v|ogv|mov)$/i], ['image', /[^/]\.(jpe?g|png|gif|webp|avif|svg)$/i], ['audio', /[^/]\.(mp3|ogg|oga|wav|m4a|flac|opus)$/i]];
+const kindOf = (s) => { const p = s.split(/[?#]/)[0]; return (KINDS.find(([, re]) => re.test(p)) || [])[0]; };
+const readable = (s) => /<\/?[a-z][^>]*>|&(#\w+|[a-z]+);/i.test(s)
+    ? new DOMParser().parseFromString(s.replace(/<br\s*\/?>/gi, '\n'), 'text/html').body.textContent : s;
 
-function findVideos(data, base) {
+let base = '', data = null, lists = [], shown = [], count = 0, run = 0, pattern = '';
+
+function mediaOf(item) {
     const found = new Map();
-    const add = (url, v) => { if (url && !found.has(url)) found.set(url, { url, ...v }); };
-    (function walk(x) {
-        if (isVideo(x)) return add(link(x, base), { name: x.split('/').pop() });
-        if (!x || typeof x !== 'object') return;
-        if (x.tim && x.ext) {
-            if (isVideo('x' + x.ext) && !x.filedeleted) {
-                const [url, poster] = fileUrls(x, base);
-                add(url, { poster, name: text(x.filename ?? x.tim) + x.ext, note: text(x.com) });
-            }
-            return walk(x.extra_files);
-        } else {
-            const ref = [x.url, x.src, x.file, x.path, x.name].find(isVideo);
-            if (ref) return add(link(ref, base), { name: text(x.title || x.name || ref.split('/').pop()), note: text(x.description) });
-        }
-        Object.values(x).forEach(walk);
-    })(data);
-    return [...found.values()];
+    const add = (u) => { const k = u && kindOf(u); if (k && found.size < 12) found.set(u, k); };
+    if (/\{.+?\}/.test(pattern) && isObj(item)) {
+        let whole = true;
+        const u = pattern.replace(/\{(.+?)\}/g, (_, path) => {
+            const v = path.split('.').reduce((o, k) => (isObj(o) ? o[k] : undefined), item);
+            if (v === undefined || v === null || isObj(v)) { whole = false; return ''; }
+            return encodeURI(String(v));
+        });
+        if (whole) add(http(u));
+    }
+    const prefix = pattern && !pattern.includes('{') ? pattern : '';
+    (function walk(x, depth) {
+        if (typeof x === 'string') {
+            (x.match(URLS) || []).forEach((u) => add(http(u)));
+            if (prefix && !/^https?:/i.test(x) && !/\s{2}|[<>\n]/.test(x) && kindOf(x)) add(http(prefix.replace(/([^/=])$/, '$1/') + x.replace(/^\//, '')));
+        } else if (isObj(x) && depth < 6) Object.values(x).forEach((y) => walk(y, depth + 1));
+    })(item, 0);
+    return [...found];
 }
 
-function card(v) {
-    const fig = document.createElement('figure'), vid = document.createElement('video');
-    const cap = document.createElement('figcaption'), a = document.createElement('a');
-    vid.controls = vid.loop = vid.playsInline = true;
-    vid.preload = v.poster ? 'none' : 'metadata';
-    if (v.poster) vid.poster = v.poster;
-    vid.src = v.url;
-    // Starting one video pauses the others.
-    vid.onplay = () => document.querySelectorAll('video').forEach((o) => o !== vid && o.pause());
-    a.href = v.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = v.name;
-    cap.append(a);
-    if (v.note) { const p = document.createElement('p'); p.textContent = v.note; cap.append(p); }
-    fig.append(vid, cap);
-    return fig;
+const near = new IntersectionObserver((es) => es.forEach((e) => {
+    if (e.isIntersecting) { near.unobserve(e.target); e.target.src = e.target.dataset.src; }
+}), { rootMargin: '400px' });
+
+function mediaEl([url, kind]) {
+    const a = () => el('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, url);
+    const failed = () => n.replaceWith(el('div', { className: 'bad' }, `This ${kind} didn’t load: `, a()));
+    let n;
+    if (kind === 'image') n = el('img', { className: 'pic', loading: 'lazy', alt: '', onerror: failed, src: url });
+    else {
+        n = el(kind, { controls: true, loop: kind === 'video', playsInline: true, preload: 'metadata', onerror: failed });
+        n.onplay = () => document.querySelectorAll('video, audio').forEach((o) => o !== n && o.pause());
+        n.dataset.src = url;
+        near.observe(n);
+    }
+    return n;
 }
 
-function render(json, base) {
-    let data;
-    try { data = JSON.parse(json); } catch { $('status').textContent = 'That isn’t valid JSON.'; return; }
-    const list = findVideos(data, base);
+function value(v) {
+    if (Array.isArray(v) ? !v.length : isObj(v) && !Object.keys(v).length) return document.createTextNode(Array.isArray(v) ? '[]' : '{}');
+    if (isObj(v)) {
+        const keys = Object.keys(v), d = el('details', {}, el('summary', { textContent: Array.isArray(v) ? `${v.length} item${v.length > 1 ? 's' : ''}` : keys.slice(0, 4).join(', ') + (keys.length > 4 ? '…' : '') }));
+        d.ontoggle = () => { if (d.open && d.children.length < 2) d.append(rows(v)); };
+        return d;
+    }
+    if (typeof v !== 'string') return document.createTextNode(String(v));
+    const out = document.createDocumentFragment(), s = readable(v);
+    let last = 0;
+    for (const m of s.matchAll(URLS)) {
+        const a = el('a', { href: m[0], target: '_blank', rel: 'noopener noreferrer' }, m[0]);
+        if (/\.jsonl?$/i.test(m[0].split(/[?#]/)[0])) { a.href = '#' + encodeURIComponent(m[0]); a.target = ''; }
+        out.append(s.slice(last, m.index), a);
+        last = m.index + m[0].length;
+    }
+    out.append(s.slice(last));
+    return out;
+}
+
+function rows(obj, from = 0) {
+    const all = Object.entries(obj), dl = el('dl');
+    dl.append(...all.slice(from, from + 100).map(([k, v]) => el('div', {}, el('dt', { textContent: k }), el('dd', {}, value(v)))));
+    if (all.length > from + 100) {
+        const b = el('button', { type: 'button', textContent: `Show more (${all.length - from - 100})` });
+        b.onclick = () => b.replaceWith(rows(obj, from + 100));
+        dl.append(b);
+    }
+    return dl;
+}
+
+function card(item) {
+    const raw = el('details', {}, el('summary', { textContent: 'JSON' }));
+    raw.ontoggle = () => { if (raw.open && raw.children.length < 2) raw.append(el('pre', { textContent: JSON.stringify(item, null, 2) })); };
+    const body = el('div', { className: 'body' }, isObj(item) ? rows(item) : el('p', {}, value(item)));
+    if (isObj(item)) body.append(raw);
+    return el('article', {}, ...mediaOf(item).map(mediaEl), body);
+}
+
+// ---- Every list in the file, with same-named nested lists joined together.
+function findLists(root) {
+    const map = new Map();
+    (function walk(x, path, depth) {
+        if (!isObj(x) || depth > 6) return;
+        if (Array.isArray(x)) {
+            if (x.length) { const l = map.get(path) || []; for (const y of x) l.push(y); map.set(path, l); }
+            x.forEach((y) => walk(y, path + '[]', depth + 1));
+        } else for (const k in x) walk(x[k], path ? path + '.' + k : k, depth + 1);
+    })(root, '', 0);
+    return [...map].map(([path, items]) => ({ path, items, name: path.replaceAll('[]', '').replace(/^\./, '') || 'All' }));
+}
+
+function more() {
+    $('items').append(...shown.slice(count, count + PAGE).map(card));
+    count = Math.min(shown.length, count + PAGE);
+    $('more').hidden = count >= shown.length;
+}
+function draw() {
+    near.disconnect();
+    const all = lists[$('list').value].items, q = $('q').value.trim().toLowerCase();
+    shown = all.filter((x) => (!q || JSON.stringify(x).toLowerCase().includes(q)) && (!$('only').checked || mediaOf(x).length));
+    $('status').textContent = shown.length === all.length ? `${all.length} item${all.length === 1 ? '' : 's'}` : `${shown.length} of ${all.length} items`;
+    count = 0;
+    $('items').replaceChildren();
+    more();
+}
+function fieldButtons() {
+    const keys = new Set();
+    for (const x of lists[$('list').value].items.slice(0, 50)) if (isObj(x) && !Array.isArray(x)) for (const k in x) if (!isObj(x[k])) keys.add(k);
+    $('fields').replaceChildren(...[...keys].slice(0, 40).map((k) => {
+        const b = el('button', { type: 'button', textContent: k });
+        b.onclick = () => { const m = $('media'); m.setRangeText(`{${k}}`, m.selectionStart, m.selectionEnd, 'end'); };
+        return b;
+    }));
+}
+
+// ---- Media address, remembered for each site and folder.
+const place = () => { const u = new URL(base); return u.host + u.pathname.replace(/[^/]*$/, ''); };
+function knownMedia() {
+    const m = new URL(base).pathname.match(/^\/(\w+)\//);
+    return new URL(base).hostname === 'a.4cdn.org' && m ? `https://i.4cdn.org/${m[1]}/{tim}{ext}` : '';
+}
+
+function parse(s) {
+    try { return JSON.parse(s); } catch { /* maybe one object per line */ }
+    const lines = s.split('\n').filter((l) => l.trim());
+    if (lines.length < 2) return undefined;
+    try { return lines.map((l) => JSON.parse(l)); } catch { return undefined; }
+}
+function show(d) {
+    data = d;
+    lists = findLists(d);
+    if (!lists.length) lists = [{ path: '', name: 'All', items: [d] }];
+    // Start on the longest list that isn't buried inside another list's items.
+    const top = lists.filter((l) => !l.path.includes('[]'));
+    const best = lists.indexOf((top.length ? top : lists).reduce((a, b) => (b.items.length > a.items.length ? b : a)));
+    $('list').replaceChildren(...lists.map((l, i) => el('option', { value: i, textContent: `${l.name} (${l.items.length})` })));
+    $('list').value = best;
+    $('list').hidden = lists.length < 2;
+    pattern = store.get('media:' + place()) ?? knownMedia();
+    $('media').value = pattern;
+    $('q').value = '';
+    $('whole').open = false;
+    $('whole').lastElementChild.replaceChildren();
     $('fallback').hidden = true;
-    $('status').textContent = list.length ? `${list.length} video${list.length > 1 ? 's' : ''}` : 'No videos in that JSON.';
-    $('videos').replaceChildren(...list.map(card));
+    $('view').hidden = false;
+    fieldButtons();
+    draw();
 }
 
-let latest = 0;
-$('form').onsubmit = async (e) => {
-    e.preventDefault();
-    const url = $('url').value.trim(), id = ++latest;
-    history.replaceState(null, '', '#' + encodeURIComponent(url));
-    $('videos').replaceChildren();
-    $('fallback').hidden = true;
-    $('status').textContent = 'Loading…';
-    let res, body;
+async function read(address, ms) {
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), ms);
     try {
-        res = await fetch(PROXY ? PROXY + encodeURIComponent(url) : url);
-        body = await res.text();
-    } catch { /* blocked or unreachable */ }
-    if (id !== latest) return;
-    if (body === undefined) {
-        $('status').textContent = '';
-        $('raw').href = link(url);
-        $('paste').value = '';
-        $('fallback').hidden = false;
-    } else if (!res.ok) $('status').textContent = `That URL returned an error (${res.status}).`;
-    else render(body, url);
-};
-$('show').onclick = () => render($('paste').value, $('url').value.trim());
+        const r = await fetch(address, { credentials: 'omit', signal: stop.signal });
+        return { status: r.status, body: await r.text() };
+    } catch { return null; } finally { clearTimeout(timer); }
+}
+async function load(ref) {
+    if (!/^[a-z]+:/i.test(ref)) ref = 'https://' + ref;
+    const url = http(ref), id = ++run;
+    $('view').hidden = $('fallback').hidden = true;
+    if (!url) { $('status').textContent = 'That isn’t a web address.'; return; }
+    $('url').value = base = url;
+    $('status').textContent = 'Loading…';
+    const direct = await read(url, 60000);
+    if (id !== run) return;
+    if (direct) {
+        const d = direct.status < 400 ? parse(direct.body) : undefined;
+        if (d !== undefined) return show(d);
+        $('status').textContent = direct.status >= 400 ? `That address returned an error (${direct.status}).` : 'That address didn’t return JSON.';
+        return;
+    }
+    let gone = false;
+    if ($('useProxy').checked) for (const p of PROXIES) {
+        $('status').textContent = `Blocked by the site. Trying ${new URL(p).hostname}…`;
+        const r = await read(p + encodeURIComponent(url), 20000);
+        if (id !== run) return;
+        if (!r) continue;
+        if (r.status === 404) gone = true;
+        const d = r.status < 400 ? parse(r.body) : undefined;
+        if (d !== undefined) return show(d);
+    }
+    $('status').textContent = gone ? 'The site says that address doesn’t exist (404).' : 'That site blocks other pages from reading its data' + ($('useProxy').checked ? ', and no proxy could reach it.' : '.');
+    $('raw').href = url;
+    $('paste').value = '';
+    $('fallback').hidden = gone;
+}
 
-// The last URL stays in the address bar, so a bookmark refills the box.
-try { $('url').value = link(decodeURIComponent(location.hash.slice(1))); } catch { /* malformed hash */ }
+// ---- Wiring. The address lives in the hash so Back works.
+const wanted = () => { try { return decodeURIComponent(location.hash.slice(1)); } catch { return ''; } };
+$('form').onsubmit = (e) => {
+    e.preventDefault();
+    const v = $('url').value.trim();
+    if (wanted() === v) load(v); else location.hash = encodeURIComponent(v);
+};
+onhashchange = () => { if (wanted()) load(wanted()); };
+$('show').onclick = () => { const d = parse($('paste').value); if (d === undefined) $('status').textContent = 'That isn’t valid JSON.'; else show(d); };
+$('mediaForm').onsubmit = (e) => { e.preventDefault(); pattern = $('media').value.trim(); store.set('media:' + place(), pattern); draw(); };
+$('list').onchange = () => { fieldButtons(); draw(); };
+$('only').onchange = draw;
+let typing;
+$('q').oninput = () => { clearTimeout(typing); typing = setTimeout(draw, 200); };
+$('more').onclick = more;
+$('whole').ontoggle = () => { const box = $('whole').lastElementChild; if ($('whole').open && !box.children.length) box.append(isObj(data) ? rows(data) : value(data)); };
+$('useProxy').checked = store.get('proxy') !== '0';
+$('useProxy').onchange = () => store.set('proxy', $('useProxy').checked ? '1' : '0');
+// A link opened fresh only fills the box; nothing loads until you press Load.
+$('url').value = wanted();
 </script>
 </body>
 </html>
